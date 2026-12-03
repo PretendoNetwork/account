@@ -38,7 +38,6 @@ export async function updateServer(request: UpdateServerRequest, context: CallCo
 	const accessMode = request.accessMode?.trim();
 	const maintenanceMode = request.maintenanceMode;
 	const device = request.device;
-	const aesKey = request.aesKey?.trim();
 	const clientID = request.clientId;
 
 	const session = await databaseConnection().startSession();
@@ -129,14 +128,6 @@ export async function updateServer(request: UpdateServerRequest, context: CallCo
 			}
 
 			server.device = device;
-		}
-
-		if (aesKey !== undefined) {
-			if (aesKey.length === 0) {
-				throw new ServerError(Status.INVALID_ARGUMENT, 'AES key cannot be empty');
-			}
-
-			server.aes_key = aesKey;
 		}
 
 		if (clientID !== undefined) {
