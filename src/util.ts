@@ -180,7 +180,7 @@ export async function uploadCDNAsset(bucket: string, key: string, data: Buffer, 
 }
 
 export async function writeLocalCDNFile(key: string, data: Buffer): Promise<void> {
-	const filePath = config.cdn.disk_path;
+	const filePath = path.join(config.cdn.disk_path, key);
 	const folder = path.dirname(filePath);
 
 	await fs.ensureDir(folder);
