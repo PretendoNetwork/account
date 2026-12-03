@@ -81,7 +81,7 @@ export function checkNNIDUsernamePunctuationEnd(username: string): boolean {
 	return !NNID_PUNCTUATION_END_REGEX.test(username);
 }
 
-// * Ensures the NNID username does not use a punctuation character more than twice in a row
+// * Ensures the NNID username does not use two or more punctuation characters in a row
 export function checkNNIDUsernameDuplicate(username: string): boolean {
 	return !NNID_PUNCTUATION_DUPLICATE_REGEX.test(username);
 }
@@ -114,7 +114,7 @@ export function checkNNIDPasswordAtLeast2CharacterGroups(password: string): bool
 
 // * Ensures the NNID password does not have 3 or more repeating characters
 export function checkNNIDPasswordRepeatCharacters(password: string): boolean {
-	return PASSWORD_REPEATED_CHARACTER_REGEX.test(password);
+	return !PASSWORD_REPEATED_CHARACTER_REGEX.test(password);
 }
 
 export function nintendoPasswordHash(password: string, pid: number): string {
@@ -198,6 +198,21 @@ export function nascDateTime(): string {
 	const seconds = now.getSeconds().toString().padStart(2, '0');
 
 	return `${year}${month}${day}${hours}${minutes}${seconds}`;
+}
+
+// * The original version of AccountManagementProtocol::NintendoCreateAccount on the friends server would use
+// * the strKey value provided by the client to generate the uidhmac. This was thought to be correct, because of
+// * a misunderstanding of how this value was actually used in NASC. In reality, the strKey value is ALWAYS sent
+// * as c3ef03044c6937d30e6b179f610ea190 ("dummy" MD5 hashed 65,000 times). Because of this, ALL previous uidhmac
+// * values generated before commit 4e6021b on the friends server are wrong. This is used to detect these older
+// * values and send a custom error code so users know they need to repair their uidhmac
+export function generateLegacyUIDHMAC(pid: number): string {
+	const pidBuffer = Buffer.alloc(4);
+	pidBuffer.writeUInt32LE(pid);
+
+	const hmac = crypto.createHmac('md5', 'c3ef03044c6937d30e6b179f610ea190').update(pidBuffer);
+
+	return hmac.digest('hex').substring(0, 8);
 }
 
 export function nascError(errorCode: string): URLSearchParams {

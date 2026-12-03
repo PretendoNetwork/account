@@ -2,9 +2,10 @@ import crypto from 'node:crypto';
 import { BanTargetType } from '@pretendonetwork/grpc/account/v2/ban_details';
 import { Device } from '@/models/device';
 import { NEXAccount } from '@/models/nex-account';
-import { nascError, nintendoBase64Decode } from '@/util';
+import { nascError, nintendoBase64Decode, generateLegacyUIDHMAC } from '@/util';
 import { connection as databaseConnection, getActiveBan } from '@/database';
 import NintendoCertificate from '@/nintendo-certificate';
+import { isFailedUIDHMACRatelimited, recordFailedUIDHMAC } from '@/middleware/ratelimit';
 import { LOG_ERROR } from '@/logger';
 import type express from 'express';
 import type { NASCACRequestParams } from '@/types/services/nasc/ac-request-params';
@@ -35,7 +36,7 @@ async function NASCMiddleware(request: express.Request, response: express.Respon
 	const fcdcertHash = crypto.createHash('sha256').update(fcdcert).digest('base64');
 
 	let pid = 0; // * Real PIDs are always positive and non-zero
-	let pidHmac = '';
+	let uidhmac = '';
 	let password = '';
 
 	if ('userid' in requestParams) {
@@ -43,7 +44,7 @@ async function NASCMiddleware(request: express.Request, response: express.Respon
 	}
 
 	if ('uidhmac' in requestParams) {
-		pidHmac = nintendoBase64Decode(requestParams.uidhmac).toString();
+		uidhmac = nintendoBase64Decode(requestParams.uidhmac).toString();
 	}
 
 	if ('passwd' in requestParams) {
@@ -111,6 +112,26 @@ async function NASCMiddleware(request: express.Request, response: express.Respon
 
 		if (nexAccountBan) {
 			response.status(200).send(nascError('102').toString());
+    }
+
+    // * Checked before the uidhmac itself, so a console which has hit the limit learns nothing
+		if (await isFailedUIDHMACRatelimited(fcdcertHash)) {
+			response.status(200).send(nascError('122').toString());
+			return;
+		}
+
+		if (!uidhmac || nexAccount.uidhmac !== uidhmac) {
+			// * Consoles still sending a uidhmac from the old, broken implementation get their own error code,
+			// * so they can be told to repair their account rather than being shown a ban error
+			if (uidhmac && uidhmac === generateLegacyUIDHMAC(nexAccount.pid)) {
+				response.status(200).send(nascError('153').toString());
+				return;
+			}
+
+			// * Only record this when it's a failure from a non-legacy uidhmac, to stop blocking legitimate users
+			await recordFailedUIDHMAC(fcdcertHash);
+
+			response.status(200).send(nascError('122').toString());
 			return;
 		}
 	}
@@ -183,7 +204,7 @@ async function NASCMiddleware(request: express.Request, response: express.Respon
 	}
 
 	if (titleID === '0004013000003202') {
-		if (password && !pid && !pidHmac) {
+		if (password && !pid && !uidhmac) {
 			// * Register new user
 
 			const session = await databaseConnection().startSession();
@@ -197,6 +218,7 @@ async function NASCMiddleware(request: express.Request, response: express.Respon
 				});
 
 				await nexAccount.generatePID();
+				nexAccount.generateUIDHMAC();
 
 				await nexAccount.save({ session });
 
