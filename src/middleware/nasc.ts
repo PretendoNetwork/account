@@ -112,9 +112,9 @@ async function NASCMiddleware(request: express.Request, response: express.Respon
 
 		if (nexAccountBan) {
 			response.status(200).send(nascError('102').toString());
-    }
+		}
 
-    // * Checked before the uidhmac itself, so a console which has hit the limit learns nothing
+		// * Checked before the uidhmac itself, so a console which has hit the limit learns nothing
 		if (await isFailedUIDHMACRatelimited(fcdcertHash)) {
 			response.status(200).send(nascError('122').toString());
 			return;
