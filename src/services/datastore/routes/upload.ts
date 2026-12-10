@@ -1,62 +1,66 @@
 import crypto from 'node:crypto';
 import express from 'express';
-import Dicer from 'dicer';
+import busboy from 'busboy';
 import { uploadCDNAsset } from '@/util';
 import { config } from '@/config-manager';
 
 const router = express.Router();
 
 function multipartParser(request: express.Request, response: express.Response, next: express.NextFunction): void {
-	const RE_BOUNDARY = /^multipart\/.+?(?:; boundary=(?:(?:"(.+)")|(?:([^\s]+))))$/i;
-	const RE_FILE_NAME = /name="(.*)"/;
+	let parser: busboy.Busboy;
 
-	const contentType = request.header('content-type');
-
-	if (!contentType) {
+	try {
+		parser = busboy({
+			headers: request.headers,
+			defCharset: 'latin1',
+			limits: {
+				fieldSize: Infinity
+			}
+		});
+	} catch {
 		return next();
 	}
 
-	const boundary = RE_BOUNDARY.exec(contentType);
-
-	if (!boundary) {
-		return next();
-	}
-
-	const dicer = new Dicer({ boundary: boundary[1] || boundary[2] });
 	const files: Record<string, Buffer> = {};
+	let finished = false;
 
-	dicer.on('part', (part: Dicer.PartStream) => {
-		let fileBuffer = Buffer.alloc(0);
-		let fileName = '';
+	parser.on('field', (name, value) => {
+		files[name] = Buffer.from(value, 'latin1');
+	});
 
-		part.on('header', (header) => {
-			const contentDisposition = header['content-disposition' as keyof object];
-			const regexResult = RE_FILE_NAME.exec(contentDisposition);
+	parser.on('file', (name, stream) => {
+		const chunks: Buffer[] = [];
 
-			if (regexResult) {
-				fileName = regexResult[0];
-			}
+		stream.on('data', (chunk: Buffer) => {
+			chunks.push(chunk);
 		});
 
-		part.on('data', (data: Buffer | string) => {
-			if (data instanceof String) {
-				data = Buffer.from(data);
-			}
-
-			fileBuffer = Buffer.concat([fileBuffer, data as Buffer]);
-		});
-
-		part.on('end', () => {
-			files[fileName] = fileBuffer;
+		stream.on('end', () => {
+			files[name] = Buffer.concat(chunks);
 		});
 	});
 
-	dicer.on('finish', function () {
+	parser.on('close', () => {
+		if (finished) {
+			return;
+		}
+
+		finished = true;
 		request.files = files;
-		return next();
+		next();
 	});
 
-	request.pipe(dicer);
+	parser.on('error', () => {
+		if (finished) {
+			return;
+		}
+
+		finished = true;
+		request.unpipe(parser);
+		response.sendStatus(400);
+	});
+
+	request.pipe(parser);
 }
 
 router.post('/upload', multipartParser, async (request: express.Request, response: express.Response): Promise<void> => {
