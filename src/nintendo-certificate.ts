@@ -99,10 +99,10 @@ class NintendoCertificate {
 		this.consoleType = '';
 
 		if (certificate) {
-			if (certificate instanceof Buffer) {
-				this._certificate = certificate;
-			} else {
+			if (typeof certificate === 'string') {
 				this._certificate = Buffer.from(certificate, 'base64');
+			} else {
+				this._certificate = certificate;
 			}
 
 			this._parseCertificateData();

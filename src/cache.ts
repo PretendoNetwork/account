@@ -26,7 +26,7 @@ export async function setCachedFile(fileName: string, value: Buffer): Promise<vo
 }
 
 export async function getCachedFile(fileName: string, encoding?: BufferEncoding): Promise<Buffer> {
-	let cachedFile = Buffer.alloc(0);
+	let cachedFile: Buffer = Buffer.alloc(0);
 
 	if (disabledFeatures.redis) {
 		cachedFile = memoryCache[fileName] || null;
