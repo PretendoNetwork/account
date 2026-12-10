@@ -1,18 +1,18 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import nodemailer from 'nodemailer';
-import * as aws from '@aws-sdk/client-ses';
+import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
 import { encode } from 'he';
 import { config, disabledFeatures } from '@/config-manager';
+import type { Transporter } from 'nodemailer';
 import type { MailerOptions } from '@/types/common/mailer-options';
 
 const genericEmailTemplate = fs.readFileSync(path.join(__dirname, './assets/emails/genericTemplate.html'), 'utf8');
 
-let transporter: nodemailer.Transporter;
+let transporter: Transporter;
 
 if (!disabledFeatures.email) {
-	const ses = new aws.SES({
-		apiVersion: '2010-12-01',
+	const sesClient = new SESv2Client({
 		region: config.email.ses.region,
 		credentials: {
 			accessKeyId: config.email.ses.key,
@@ -20,10 +20,10 @@ if (!disabledFeatures.email) {
 		}
 	});
 
-	transporter = transporter = nodemailer.createTransport({
+	transporter = nodemailer.createTransport({
 		SES: {
-			ses,
-			aws
+			sesClient,
+			SendEmailCommand
 		}
 	});
 }
