@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import { Schema, Types, model } from 'mongoose';
 import uniqueValidator from 'mongoose-unique-validator';
-import { PNG } from 'pngjs';
 import TGA from 'tga';
 import got from 'got';
 import Mii from 'mii-js';
