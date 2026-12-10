@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { Schema, Types, model } from 'mongoose';
 import uniqueValidator from 'mongoose-unique-validator';
-import imagePixels from 'image-pixels';
+import { PNG } from 'pngjs';
 import TGA from 'tga';
 import got from 'got';
 import Mii from 'mii-js';
@@ -216,7 +216,7 @@ PNIDSchema.method('generateMiiImages', async function generateMiiImages(): Promi
 		instanceCount: 1
 	});
 	const miiStudioNormalFaceImageData = await got(miiStudioUrl).buffer();
-	const pngData = await imagePixels(miiStudioNormalFaceImageData);
+	const pngData = PNG.sync.read(miiStudioNormalFaceImageData);
 	const tga = TGA.createTgaBuffer(pngData.width, pngData.height, Uint8Array.from(pngData.data), false);
 
 	const userMiiKey = `mii/${this.pid}`;
