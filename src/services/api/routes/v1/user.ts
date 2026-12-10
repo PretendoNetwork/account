@@ -96,7 +96,10 @@ router.post('/', async (request: express.Request, response: express.Response): P
 		response.status(400).json({
 			app: 'api',
 			status: 400,
-			error: result.error
+			error: {
+				name: result.error.name,
+				issues: result.error.issues
+			}
 		});
 
 		return;

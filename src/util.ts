@@ -3,6 +3,7 @@ import path from 'node:path';
 import { S3 } from '@aws-sdk/client-s3';
 import fs from 'fs-extra';
 import { CronJob } from 'cron';
+import { PNG } from 'pngjs';
 import { checkMarkedDeletions } from '@/database';
 import { sendMail, CreateEmail } from '@/mailer';
 import { SystemType } from '@/types/common/system-types';
@@ -11,6 +12,7 @@ import { config, disabledFeatures } from '@/config-manager';
 import { PasswordResetToken } from '@/models/password-reset-token';
 import { LOG_ERROR, LOG_SUCCESS } from '@/logger';
 import type { IncomingHttpHeaders } from 'node:http';
+import type { ParserOptions as PNGParserOptions } from 'pngjs';
 import type { ParsedQs } from 'qs';
 import type mongoose from 'mongoose';
 import type express from 'express';
@@ -496,4 +498,10 @@ function scheduledTask(schedule: string, name: string, fn: () => void | Promise<
 	});
 
 	LOG_SUCCESS(`Added schedule ${name} for ${schedule}`);
+}
+
+export function readPng(buffer: Buffer, options?: PNGParserOptions): Promise<PNG> {
+	return new Promise((resolve, reject) => {
+		new PNG(options).parse(buffer, (err, png) => (err ? reject(err) : resolve(png)));
+	});
 }
