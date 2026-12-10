@@ -9,7 +9,7 @@ import Stripe from 'stripe';
 import { createChannel, createClient, Metadata } from 'nice-grpc';
 import { MiiverseServiceDefinition } from '@pretendonetwork/grpc/miiverse/v2/miiverse_service';
 import { DeviceSchema } from '@/models/device';
-import { uploadCDNAsset } from '@/util';
+import { readPng, uploadCDNAsset } from '@/util';
 import { LOG_ERROR, LOG_WARN } from '@/logger';
 import { config } from '@/config-manager';
 import { IndependentServiceToken } from '@/models/independent-service-token';
@@ -216,7 +216,7 @@ PNIDSchema.method('generateMiiImages', async function generateMiiImages(): Promi
 		instanceCount: 1
 	});
 	const miiStudioNormalFaceImageData = await got(miiStudioUrl).buffer();
-	const pngData = PNG.sync.read(miiStudioNormalFaceImageData);
+	const pngData = await readPng(miiStudioNormalFaceImageData);
 	const tga = TGA.createTgaBuffer(pngData.width, pngData.height, Uint8Array.from(pngData.data), false);
 
 	const userMiiKey = `mii/${this.pid}`;
