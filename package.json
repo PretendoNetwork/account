@@ -12,7 +12,7 @@
     "download-geoip-db": "node ./scripts/download-ip2location-databases.js",
     "build": "npm run lint && npm run clean && npx tsc && npx tsc-alias && npm run copy-static && npm run download-geoip-db",
     "clean": "rimraf ./dist",
-    "copy-static": "copyfiles -e \"src/**/*.ts\" -u 1 \"src/**/*\" dist",
+    "copy-static": "node ./scripts/copy-static.js",
     "start": "node .",
     "start:dev": "cross-env NODE_ENV=development node ."
   },
@@ -85,7 +85,6 @@
     "@types/pngjs": "^6.0.5",
     "@types/qs": "^6.9.7",
     "@types/validator": "^13.7.14",
-    "copyfiles": "^2.4.1",
     "cross-env": "^7.0.3",
     "eslint": "^9.19.0",
     "globals": "^15.14.0",
