@@ -569,7 +569,7 @@ router.post('/', deviceRatelimit, deviceCertificateMiddleware, async (request: e
 
 	try {
 		// * This runs the decode and validate functions internally, so we just need to catch the potential error
-		new Mii(person.mii.data);
+		new Mii(Buffer.from(person.mii.data, 'base64'));
 	} catch {
 		response.status(400).send(xmlbuilder.create({
 			errors: {
